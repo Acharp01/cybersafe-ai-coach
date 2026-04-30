@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CyberSafe AI Coach</title>
+
+<style>
+body {
+    margin:0;
+    font-family:Arial;
+    background:linear-gradient(135deg,#020617,#0f172a);
+    color:white;
+    display:flex;
+    justify-content:center;
+    padding:20px;
+}
+
+.container { max-width:900px; width:100%; }
+
+h1 { text-align:center; }
+
+textarea {
+    width:100%;
+    height:120px;
+    border-radius:10px;
+    padding:10px;
+    margin-top:10px;
+}
+
+.buttons {
+    margin-top:10px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+}
+
+button {
+    padding:10px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.analyze { background:#22c55e; }
+.demo { background:#3b82f6; color:white; }
+.compare { background:#e11d48; color:white; }
+.upload { background:#8b5cf6; color:white; }
+.capture { background:#06b6d4; color:black; }
+
+.card {
+    margin-top:20px;
+    padding:15px;
+    border-radius:12px;
+    background:rgba(255,255,255,0.05);
+}
+
+.low { color:#22c55e; }
+.medium { color:#facc15; }
+.high { color:#ef4444; }
+
+.meter-bg { height:12px; background:#334155; border-radius:10px; }
+.meter-fill { height:100%; width:0%; transition:0.5s; }
+
+.small { font-size:13px; margin-top:10px; }
+
+.compare-box {
+    display:flex;
+    gap:10px;
+    margin-top:10px;
+}
+
+.compare-box div {
+    flex:1;
+    padding:10px;
+    border-radius:10px;
+}
+
+.good { background:#052e16; }
+.bad { background:#450a0a; }
+
+img { max-width:100%; margin-top:10px; border-radius:10px; }
+video { width:100%; margin-top:10px; border-radius:10px; }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🛡️ CyberSafe AI Coach</h1>
+
+<textarea id="msg" placeholder="Paste message..."></textarea>
+
+<div class="buttons">
+    <button class="analyze" onclick="analyze()">Analyze</button>
+    <button class="demo" onclick="demo()">Demo</button>
+    <button class="compare" onclick="compareMode()">Compare</button>
+    <button class="upload" onclick="uploadImage()">Upload Screenshot</button>
+    <button class="capture" onclick="captureScreen()">📸 Capture Screen</button>
+</div>
+
+<input type="file" id="fileInput" style="display:none" accept="image/*">
+
+<div id="result" class="card" style="display:none;">
+    <div id="level"></div>
+    <div>Score: <span id="score"></span>/100</div>
+    <div>Confidence: <span id="confidence"></span>%</div>
+
+    <div class="meter-bg">
+        <div id="meter" class="meter-fill"></div>
+    </div>
+
+    <div class="small" id="explain"></div>
+    <div class="small" id="advice"></div>
+</div>
+
+<div id="compare" class="card" style="display:none;">
+    <h3>Fake vs Safe Comparison</h3>
+    <div class="compare-box">
+        <div class="bad">🚨 Scam: asks sensitive info + urgency</div>
+        <div class="good">✅ Safe: no urgency, no secrets asked</div>
+    </div>
+</div>
+
+<div id="imagePreview"></div>
+<video id="video" autoplay style="display:none;"></video>
+
+</div>
+
+<script>
+
+function analyze() {
+    let text = document.getElementById("msg").value.toLowerCase();
+
+    let score = 0;
+    let reasons = [];
+
+    const sensitive = ["otp","pin","password","code","key"];
+    const financial = ["bank","account","atm","card"];
+    const action = ["provide","send","share","enter"];
+    const urgency = ["urgent","immediately","now","suspended"];
+
+    function has(words) {
+        return words.some(w => text.includes(w));
+    }
+
+    if(has(sensitive)) { score+=30; reasons.push("sensitive info"); }
+    if(has(financial)) { score+=20; reasons.push("financial context"); }
+    if(has(action)) { score+=15; reasons.push("action request"); }
+    if(has(urgency)) { score+=20; reasons.push("urgency"); }
+
+    // 🔥 FIXED RULE
+    if(has(financial) && has(sensitive)) {
+        score = Math.max(score, 80);
+        reasons.push("financial + sensitive info request");
+    }
+
+    if(has(financial) && has(sensitive) && has(action)) {
+        score = 95;
+        reasons.push("direct scam request");
+    }
+
+    if(text.includes("account") && text.includes("suspended")) {
+        score += 15;
+        reasons.push("threat tactic");
+    }
+
+    if(score>100) score=100;
+
+    let level="",color="",advice="";
+    if(score>=70){
+        level="HIGH RISK 🚨"; color="high";
+        advice="This is likely a scam. Never share sensitive data.";
+    } else if(score>=40){
+        level="MEDIUM RISK ⚠️"; color="medium";
+        advice="Be cautious. Verify sender.";
+    } else {
+        level="LOW RISK ✅"; color="low";
+        advice="Looks safe but stay alert.";
+    }
+
+    let confidence = Math.min(95, score + 10);
+
+    document.getElementById("result").style.display="block";
+    document.getElementById("level").innerHTML="<b class='"+color+"'>"+level+"</b>";
+    document.getElementById("score").innerText=score;
+    document.getElementById("confidence").innerText=confidence;
+
+    let meter=document.getElementById("meter");
+    meter.style.width=score+"%";
+    meter.style.background =
+        color==="high"?"#ef4444":
+        color==="medium"?"#facc15":"#22c55e";
+
+    document.getElementById("explain").innerHTML =
+        "🧠 Signals: " + (reasons.length?reasons.join(", "):"none");
+
+    document.getElementById("advice").innerHTML =
+        "💡 " + advice;
+}
+
+function demo(){
+    document.getElementById("msg").value =
+    "URGENT: Provide your ATM PIN immediately to avoid account suspension.";
+}
+
+function compareMode(){
+    document.getElementById("compare").style.display="block";
+}
+
+function uploadImage(){
+    document.getElementById("fileInput").click();
+}
+
+document.getElementById("fileInput").addEventListener("change", function(e){
+    let file = e.target.files[0];
+    let reader = new FileReader();
+
+    reader.onload = function(){
+        document.getElementById("imagePreview").innerHTML =
+            "<h3>Uploaded</h3><img src='"+reader.result+"'>";
+    }
+
+    if(file) reader.readAsDataURL(file);
+});
+
+async function captureScreen() {
+    try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const video = document.getElementById("video");
+        video.style.display = "block";
+        video.srcObject = stream;
+
+        setTimeout(() => {
+            const canvas = document.createElement("canvas");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(video, 0, 0);
+
+            const img = canvas.toDataURL("image/png");
+
+            document.getElementById("imagePreview").innerHTML =
+                "<h3>Captured Screen</h3><img src='"+img+"'>";
+
+            stream.getTracks().forEach(track => track.stop());
+            video.style.display = "none";
+
+        }, 1500);
+
+    } catch (err) {
+        alert("Screen capture blocked.");
+    }
+}
+
+</script>
+
+</body>
+</html>
